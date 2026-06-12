@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FileCore — Intelligent File Processing Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Exo+2:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg-deep: #03082e;
+    --bg-mid: #071255;
+    --bg-card: #0d1f6e;
+    --bg-card2: #0a1a5c;
+    --accent-cyan: #00e5ff;
+    --accent-teal: #00bcd4;
+    --accent-glow: rgba(0,229,255,0.18);
+    --accent-glow2: rgba(0,188,212,0.10);
+    --text-main: #e8f4ff;
+    --text-dim: #90b8e0;
+    --border: rgba(0,229,255,0.22);
+    --border2: rgba(0,188,212,0.13);
+    --success: #00e676;
+    --warning: #ff9800;
+    --danger: #ff5252;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg-deep);
+    color: var(--text-main);
+    font-family: 'Exo 2', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* === NOISE OVERLAY === */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events:none; z-index:0;
+  }
+
+  /* === NAV === */
+  nav {
+    position:fixed; top:0; left:0; right:0; z-index:100;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 48px;
+    height:68px;
+    background: rgba(3,8,46,0.85);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-family:'Orbitron',sans-serif;
+    font-size:1.5rem; font-weight:800;
+    color: var(--accent-cyan);
+    letter-spacing:3px;
+    text-shadow: 0 0 18px var(--accent-cyan);
+  }
+
+  .nav-links { display:flex; gap:32px; }
+  .nav-links a {
+    color:var(--text-dim); text-decoration:none;
+    font-size:.92rem; font-weight:500; letter-spacing:1px;
+    transition: color .2s;
+  }
+  .nav-links a:hover { color:var(--accent-cyan); }
+
+  .nav-cta {
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-teal));
+    color:#03082e; border:none; padding:10px 24px;
+    border-radius:6px; font-family:'Exo 2',sans-serif;
+    font-weight:700; font-size:.9rem; cursor:pointer;
+    letter-spacing:1px;
+    box-shadow: 0 0 18px rgba(0,229,255,.35);
+    transition: box-shadow .2s, transform .2s;
+  }
+  .nav-cta:hover { box-shadow:0 0 32px rgba(0,229,255,.6); transform:scale(1.04); }
+
+  /* === HERO === */
+  #hero {
+    min-height:100vh;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    text-align:center;
+    position:relative;
+    padding: 100px 24px 60px;
+    overflow:hidden;
+  }
+
+  .hero-grid {
+    position:absolute; inset:0;
+    background-image:
+      linear-gradient(rgba(0,229,255,.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,.06) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: gridPulse 6s ease-in-out infinite;
+  }
+  @keyframes gridPulse { 0%,100%{opacity:.5} 50%{opacity:1} }
+
+  .hero-orb {
+    position:absolute;
+    border-radius:50%;
+    filter:blur(80px);
+    pointer-events:none;
+  }
+  .orb1 { width:500px;height:500px; background:rgba(0,188,212,.12); top:-100px; left:-100px; animation:orbFloat 8s ease-in-out infinite; }
+  .orb2 { width:400px;height:400px; background:rgba(0,229,255,.08); bottom:-80px; right:-80px; animation:orbFloat 10s ease-in-out infinite reverse; }
+  @keyframes orbFloat { 0%,100%{transform:translate(0,0)} 50%{transform:translate(30px,-30px)} }
+
+  .hero-badge {
+    display:inline-flex; align-items:center; gap:8px;
+    border:1px solid var(--border);
+    border-radius:999px; padding:6px 18px;
+    font-size:.8rem; color:var(--accent-cyan); letter-spacing:2px;
+    background:var(--accent-glow); margin-bottom:24px;
+    animation:fadeUp .8s ease both;
+  }
+  .badge-dot { width:7px;height:7px;border-radius:50%;background:var(--accent-cyan);animation:blink 1.5s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  .hero-title {
+    font-family:'Orbitron',sans-serif;
+    font-size:clamp(2.6rem,6vw,5rem);
+    font-weight:900; line-height:1.1;
+    letter-spacing:2px;
+    background: linear-gradient(135deg, #ffffff 30%, var(--accent-cyan) 70%);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    animation:fadeUp .9s .1s ease both;
+    margin-bottom:20px;
+  }
+
+  .hero-sub {
+    font-size:clamp(1rem,2vw,1.25rem);
+    color:var(--text-dim); max-width:640px;
+    line-height:1.7; font-weight:300;
+    animation:fadeUp .9s .2s ease both;
+    margin-bottom:40px;
+  }
+
+  .hero-btns { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; animation:fadeUp .9s .3s ease both; }
+
+  .btn-primary {
+    background:linear-gradient(135deg,var(--accent-cyan),var(--accent-teal));
+    color:#03082e; border:none; padding:14px 36px; border-radius:8px;
+    font-family:'Exo 2',sans-serif; font-weight:700; font-size:1rem;
+    cursor:pointer; letter-spacing:1px;
+    box-shadow:0 0 24px rgba(0,229,255,.4);
+    transition:all .2s;
+  }
+  .btn-primary:hover { box-shadow:0 0 40px rgba(0,229,255,.7); transform:translateY(-2px); }
+
+  .btn-outline {
+    background:transparent; color:var(--accent-cyan);
+    border:1.5px solid var(--border); padding:14px 36px; border-radius:8px;
+    font-family:'Exo 2',sans-serif; font-weight:600; font-size:1rem;
+    cursor:pointer; letter-spacing:1px; transition:all .2s;
+  }
+  .btn-outline:hover { background:var(--accent-glow); border-color:var(--accent-cyan); }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+
+  /* === SECTION BASE === */
+  section { position:relative; z-index:1; }
+
+  .section-inner { max-width:1200px; margin:0 auto; padding:100px 32px; }
+
+  .section-tag {
+    font-size:.75rem; color:var(--accent-cyan); letter-spacing:3px;
+    font-weight:600; margin-bottom:12px; text-transform:uppercase;
+  }
+
+  .section-title {
+    font-family:'Orbitron',sans-serif;
+    font-size:clamp(1.8rem,4vw,2.8rem);
+    font-weight:700; line-height:1.2;
+    margin-bottom:20px;
+  }
+
+  .section-desc {
+    font-size:1.05rem; color:var(--text-dim);
+    max-width:680px; line-height:1.8;
+  }
+
+  /* === DIVIDER === */
+  .divider {
+    height:1px;
+    background:linear-gradient(90deg,transparent,var(--accent-teal),transparent);
+    margin:0 auto; max-width:1200px;
+  }
+
+  /* === ABOUT === */
+  #about { background:linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-mid) 100%); }
+
+  .about-grid { display:grid; grid-template-columns:1fr 1fr; gap:60px; align-items:center; margin-top:48px; }
+  @media(max-width:768px){ .about-grid{ grid-template-columns:1fr; } }
+
+  .about-visual {
+    position:relative; height:320px;
+    border:1px solid var(--border);
+    border-radius:16px; overflow:hidden;
+    background:var(--bg-card);
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  .fc-logo-big {
+    font-family:'Orbitron',sans-serif;
+    font-size:5rem; font-weight:900; color:var(--accent-cyan);
+    opacity:.15; letter-spacing:6px;
+    position:absolute;
+  }
+
+  .fc-pulse-ring {
+    width:180px; height:180px; border-radius:50%;
+    border:2px solid var(--accent-cyan);
+    display:flex; align-items:center; justify-content:center;
+    position:relative; animation:ringPulse 3s ease-in-out infinite;
+  }
+  .fc-pulse-ring::before, .fc-pulse-ring::after {
+    content:''; position:absolute; border-radius:50%;
+    border:1px solid rgba(0,229,255,.3);
+  }
+  .fc-pulse-ring::before { width:220px;height:220px; animation:ringPulse 3s 1s ease-in-out infinite; }
+  .fc-pulse-ring::after  { width:260px;height:260px; animation:ringPulse 3s 2s ease-in-out infinite; }
+  @keyframes ringPulse { 0%,100%{opacity:.6;transform:scale(1)} 50%{opacity:1;transform:scale(1.05)} }
+
+  .fc-inner-icon { font-size:3.5rem; }
+
+  .about-text p { color:var(--text-dim); line-height:1.85; margin-bottom:16px; font-size:1.02rem; }
+
+  .highlight-box {
+    background:var(--bg-card); border:1px solid var(--border);
+    border-radius:12px; padding:20px 24px; margin-top:20px;
+    border-left:3px solid var(--accent-cyan);
+  }
+  .highlight-box p { color:var(--text-main); font-size:.95rem; }
+
+  /* === ADVANTAGES === */
+  #advantages { background:var(--bg-mid); }
+
+  .adv-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:24px; margin-top:48px; }
+
+  .adv-card {
+    background:var(--bg-card);
+    border:1px solid var(--border2);
+    border-radius:14px; padding:32px 28px;
+    transition:all .3s; position:relative; overflow:hidden;
+  }
+  .adv-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    background:linear-gradient(90deg,transparent,var(--accent-cyan),transparent);
+    opacity:0; transition:.3s;
+  }
+  .adv-card:hover { border-color:var(--accent-cyan); transform:translateY(-6px); box-shadow:0 16px 40px rgba(0,229,255,.12); }
+  .adv-card:hover::before { opacity:1; }
+
+  .adv-icon { font-size:2.2rem; margin-bottom:16px; }
+  .adv-title { font-family:'Orbitron',sans-serif; font-size:1rem; font-weight:700; margin-bottom:10px; color:var(--accent-cyan); }
+  .adv-desc { color:var(--text-dim); font-size:.92rem; line-height:1.7; }
+
+  /* === TRADITIONAL VS FILECORE === */
+  #compare { background:linear-gradient(180deg, var(--bg-mid) 0%, var(--bg-deep) 100%); }
+
+  .compare-grid { display:grid; grid-template-columns:1fr 1fr; gap:32px; margin-top:48px; }
+  @media(max-width:768px){ .compare-grid{ grid-template-columns:1fr; } }
+
+  .compare-card {
+    border-radius:16px; padding:36px 30px;
+    border:1px solid;
+  }
+
+  .compare-card.old {
+    background:rgba(255,82,82,.06);
+    border-color:rgba(255,82,82,.3);
+  }
+
+  .compare-card.new {
+    background:rgba(0,229,255,.06);
+    border-color:rgba(0,229,255,.3);
+  }
+
+  .compare-card h3 {
+    font-family:'Orbitron',sans-serif;
+    font-size:1.1rem; margin-bottom:24px;
+    display:flex; align-items:center; gap:10px;
+  }
+
+  .compare-card.old h3 { color:#ff5252; }
+  .compare-card.new h3 { color:var(--accent-cyan); }
+
+  .compare-list { list-style:none; }
+  .compare-list li {
+    padding:10px 0; border-bottom:1px solid rgba(255,255,255,.06);
+    font-size:.93rem; color:var(--text-dim);
+    display:flex; align-items:flex-start; gap:10px;
+  }
+  .compare-list li:last-child { border-bottom:none; }
+  .compare-list li .dot { margin-top:2px; }
+
+  /* === CHALLENGES === */
+  #challenges { background:var(--bg-deep); }
+
+  .chal-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:24px; margin-top:48px; }
+
+  .chal-card {
+    background:var(--bg-card2);
+    border:1px solid rgba(255,152,0,.2);
+    border-radius:14px; padding:28px 24px;
+    position:relative;
+  }
+  .chal-card::after {
+    content:attr(data-num);
+    position:absolute; top:16px; right:20px;
+    font-family:'Orbitron',sans-serif;
+    font-size:2.5rem; font-weight:900;
+    color:rgba(255,152,0,.1);
+  }
+
+  .chal-icon { font-size:1.8rem; margin-bottom:12px; }
+  .chal-title { font-weight:700; font-size:.98rem; margin-bottom:8px; color:#ff9800; }
+  .chal-desc { color:var(--text-dim); font-size:.88rem; line-height:1.7; }
+
+  /* === HOW IT WORKS === */
+  #how {
+    background:linear-gradient(180deg,var(--bg-deep) 0%, var(--bg-mid) 100%);
+  }
+
+  .tech-grid { display:grid; grid-template-columns:1fr 1fr; gap:48px; align-items:center; margin-top:48px; }
+  @media(max-width:768px){ .tech-grid{ grid-template-columns:1fr; } }
+
+  .tech-stack { display:flex; flex-direction:column; gap:14px; }
+
+  .tech-item {
+    display:flex; align-items:center; gap:16px;
+    background:var(--bg-card); border:1px solid var(--border2);
+    border-radius:10px; padding:16px 20px;
+    transition:.2s;
+  }
+  .tech-item:hover { border-color:var(--accent-cyan); background:var(--bg-card2); }
+  .tech-label { font-weight:600; font-size:.95rem; }
+  .tech-desc { font-size:.82rem; color:var(--text-dim); margin-top:2px; }
+  .tech-badge {
+    margin-left:auto; font-size:.72rem; font-weight:700; letter-spacing:1px;
+    padding:3px 10px; border-radius:999px;
+    background:var(--accent-glow); color:var(--accent-cyan);
+    border:1px solid var(--border); white-space:nowrap;
+  }
+
+  .arch-visual {
+    background:var(--bg-card); border:1px solid var(--border);
+    border-radius:16px; padding:28px;
+  }
+
+  .arch-step {
+    display:flex; align-items:center; gap:14px;
+    padding:12px 0; border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .arch-step:last-child { border-bottom:none; }
+  .arch-num {
+    width:32px;height:32px; border-radius:50%;
+    background:var(--accent-glow); border:1.5px solid var(--accent-cyan);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Orbitron',sans-serif; font-size:.8rem; color:var(--accent-cyan);
+    flex-shrink:0;
+  }
+  .arch-text { font-size:.9rem; }
+  .arch-text strong { color:var(--accent-cyan); }
+  .arch-arrow { color:var(--accent-cyan); opacity:.4; margin-left:auto; }
+
+  /* ============================
+       SIMULATION SECTION
+  ============================= */
+  #simulation {
+    background: var(--bg-mid);
+    padding-bottom:80px;
+  }
+
+  .sim-wrapper {
+    display:grid; grid-template-columns:340px 1fr; gap:32px; margin-top:48px;
+  }
+  @media(max-width:900px){ .sim-wrapper{ grid-template-columns:1fr; } }
+
+  /* --- Controls Panel --- */
+  .sim-controls {
+    background:var(--bg-card);
+    border:1.5px solid var(--border);
+    border-radius:18px; padding:28px 24px;
+    display:flex; flex-direction:column; gap:20px;
+  }
+
+  .sim-controls h3 {
+    font-family:'Orbitron',sans-serif;
+    font-size:1.1rem; color:var(--accent-cyan);
+    padding-bottom:14px; border-bottom:1px solid var(--border);
+  }
+
+  .ctrl-label {
+    font-size:.75rem; color:var(--accent-cyan); letter-spacing:2px;
+    font-weight:700; text-transform:uppercase; margin-bottom:10px;
+  }
+
+  .project-type-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+  .pt-btn {
+    background:var(--bg-card2); border:1.5px solid var(--border2);
+    color:var(--text-dim); border-radius:10px; padding:14px 8px;
+    font-family:'Exo 2',sans-serif; font-size:.88rem; font-weight:600;
+    cursor:pointer; transition:all .2s; text-align:center;
+  }
+  .pt-btn:hover { border-color:var(--accent-teal); color:var(--text-main); }
+  .pt-btn.active {
+    background:rgba(0,229,255,.15);
+    border-color:var(--accent-cyan);
+    color:var(--accent-cyan);
+    box-shadow: 0 0 14px rgba(0,229,255,.25);
+  }
+
+  /* Upload Zone */
+  .upload-zone {
+    border:2px dashed var(--border);
+    border-radius:12px; padding:24px 16px;
+    text-align:center; cursor:pointer;
+    transition:all .2s; position:relative;
+    background:var(--bg-deep);
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color:var(--accent-cyan);
+    background:var(--accent-glow);
+  }
+  .upload-zone input { display:none; }
+  .upload-icon { font-size:2rem; margin-bottom:8px; }
+  .upload-text { font-size:.85rem; color:var(--text-dim); }
+  .upload-hint { font-size:.72rem; color:var(--text-dim); opacity:.7; margin-top:4px; }
+  .upload-file-name {
+    font-size:.82rem; color:var(--accent-cyan); margin-top:8px;
+    font-weight:600;
+  }
+
+  /* Sliders */
+  .sim-slider-group { display:flex; flex-direction:column; gap:14px; }
+  .slider-row { display:flex; flex-direction:column; gap:6px; }
+  .slider-header { display:flex; justify-content:space-between; font-size:.8rem; }
+  .slider-header span { color:var(--text-dim); }
+  .slider-val { color:var(--accent-cyan); font-weight:700; }
+
+  input[type=range] {
+    -webkit-appearance:none; width:100%; height:4px;
+    background:linear-gradient(90deg, var(--accent-cyan) var(--pct,50%), rgba(0,229,255,.2) var(--pct,50%));
+    border-radius:2px; outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance:none; width:16px; height:16px;
+    border-radius:50%; background:var(--accent-cyan);
+    box-shadow:0 0 8px var(--accent-cyan); cursor:pointer;
+  }
+
+  .run-btn {
+    background:linear-gradient(135deg,var(--accent-cyan),var(--accent-teal));
+    color:#03082e; border:none; border-radius:10px; padding:16px;
+    font-family:'Exo 2',sans-serif; font-weight:800; font-size:1rem;
+    cursor:pointer; letter-spacing:1px;
+    box-shadow:0 0 20px rgba(0,229,255,.35); transition:all .2s;
+    width:100%;
+  }
+  .run-btn:hover { box-shadow:0 0 36px rgba(0,229,255,.6); transform:translateY(-2px); }
+  .run-btn:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+
+  /* --- Results Panel --- */
+  .sim-results {
+    background:var(--bg-card);
+    border:1.5px solid var(--border);
+    border-radius:18px; padding:28px;
+    display:flex; flex-direction:column; gap:24px;
+  }
+
+  .results-header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding-bottom:14px; border-bottom:1px solid var(--border);
+  }
+
+  .results-header h3 {
+    font-family:'Orbitron',sans-serif; font-size:1.1rem; color:var(--accent-cyan);
+  }
+
+  .chart-type-btns { display:flex; gap:8px; }
+  .chart-btn {
+    background:var(--bg-card2); border:1.5px solid var(--border2);
+    color:var(--text-dim); border-radius:7px; padding:6px 12px;
+    font-size:.8rem; cursor:pointer; transition:all .2s;
+  }
+  .chart-btn.active { border-color:var(--accent-cyan); color:var(--accent-cyan); background:var(--accent-glow); }
+
+  .chart-container {
+    position:relative; width:100%; height:300px;
+    background:rgba(0,0,0,.2); border-radius:12px; padding:16px;
+  }
+
+  .stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+  @media(max-width:768px){ .stats-row{ grid-template-columns:repeat(2,1fr); } }
+
+  .stat-card {
+    background:var(--bg-deep); border:1px solid var(--border2);
+    border-radius:10px; padding:14px 16px;
+  }
+  .stat-label { font-size:.72rem; color:var(--text-dim); letter-spacing:1px; margin-bottom:6px; }
+  .stat-value { font-size:1.3rem; font-weight:700; color:var(--accent-cyan); font-family:'Orbitron',sans-serif; }
+  .stat-unit { font-size:.7rem; color:var(--text-dim); margin-left:2px; }
+
+  .summary-box {
+    background:var(--bg-deep); border:1px solid var(--border);
+    border-radius:12px; padding:20px 22px;
+  }
+  .summary-box h4 { font-family:'Orbitron',sans-serif; font-size:.9rem; margin-bottom:14px; color:var(--accent-cyan); }
+  .summary-table { width:100%; border-collapse:collapse; }
+  .summary-table tr { border-bottom:1px solid rgba(255,255,255,.06); }
+  .summary-table td { padding:8px 4px; font-size:.88rem; }
+  .summary-table td:last-child { text-align:right; color:var(--accent-cyan); font-weight:600; }
+
+  .progress-section {}
+  .prog-header { display:flex; justify-content:space-between; font-size:.8rem; margin-bottom:8px; }
+  .prog-bar-track {
+    height:8px; background:rgba(0,229,255,.1); border-radius:4px; overflow:hidden;
+  }
+  .prog-bar-fill {
+    height:100%; border-radius:4px;
+    background:linear-gradient(90deg, var(--accent-cyan), var(--accent-teal));
+    box-shadow:0 0 10px rgba(0,229,255,.5);
+    transition: width 1.5s cubic-bezier(.4,0,.2,1);
+    width:0%;
+  }
+
+  .download-row { display:flex; gap:12px; }
+  .dl-btn {
+    flex:1; background:transparent; border:1.5px solid var(--border);
+    color:var(--text-dim); border-radius:9px; padding:12px;
+    font-family:'Exo 2',sans-serif; font-size:.85rem; font-weight:600;
+    cursor:pointer; transition:all .2s; letter-spacing:.5px;
+    display:flex; align-items:center; justify-content:center; gap:6px;
+  }
+  .dl-btn:hover { border-color:var(--accent-cyan); color:var(--accent-cyan); background:var(--accent-glow); }
+
+  .placeholder-state {
+    flex:1; display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    color:var(--text-dim); gap:14px;
+    min-height:320px;
+  }
+  .placeholder-state .icon { font-size:3rem; opacity:.3; }
+  .placeholder-state p { font-size:.9rem; opacity:.6; }
+
+  /* === FOOTER === */
+  footer {
+    background:var(--bg-deep); border-top:1px solid var(--border);
+    text-align:center; padding:32px; font-size:.85rem; color:var(--text-dim);
+  }
+  footer strong { color:var(--accent-cyan); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background:var(--bg-deep); }
+  ::-webkit-scrollbar-thumb { background:var(--accent-teal); border-radius:3px; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">FILECORE</div>
+  <div class="nav-links">
+    <a href="#about">About</a>
+    <a href="#advantages">Advantages</a>
+    <a href="#compare">vs Traditional</a>
+    <a href="#challenges">Challenges</a>
+    <a href="#how">Technology</a>
+    <a href="#simulation">Simulation</a>
+  </div>
+  <button class="nav-cta" onclick="document.getElementById('simulation').scrollIntoView({behavior:'smooth'})">Try Demo</button>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-orb orb1"></div>
+  <div class="hero-orb orb2"></div>
+
+  <div class="hero-badge"><span class="badge-dot"></span>NEXT-GEN FILE INTELLIGENCE PLATFORM</div>
+  <h1 class="hero-title">FileCore<br>Intelligent File<br>Processing Engine</h1>
+  <p class="hero-sub">A high-performance platform that transforms how organizations process, analyze, and extract insights from large-scale file datasets — powered by parallel pipelines and smart ML-driven classification.</p>
+  <div class="hero-btns">
+    <button class="btn-primary" onclick="document.getElementById('simulation').scrollIntoView({behavior:'smooth'})">▶ Launch Simulation</button>
+    <button class="btn-outline" onclick="document.getElementById('about').scrollIntoView({behavior:'smooth'})">Learn More</button>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="section-inner">
+    <div class="section-tag">◈ WHAT IS FILECORE</div>
+    <h2 class="section-title">Redefining File Intelligence</h2>
+    <p class="section-desc">FileCore is a next-generation intelligent file processing platform designed to handle massive file volumes with speed, accuracy, and insight — at any scale.</p>
+
+    <div class="about-grid">
+      <div class="about-visual">
+        <div class="fc-logo-big">FC</div>
+        <div class="fc-pulse-ring">
+          <div class="fc-inner-icon">🗂️</div>
+        </div>
+      </div>
+      <div class="about-text">
+        <p>FileCore is an integrated intelligent platform that combines high-throughput file ingestion, real-time classification, and AI-powered analytics into a single cohesive system. It was built to solve the fundamental problem that enterprises face: the inability of traditional tools to keep up with exponentially growing file volumes.</p>
+        <p>Whether you're processing patient records for clinical research, analyzing customer datasets, training ML models, or running NLP pipelines on document corpora — FileCore provides the infrastructure to do it faster, smarter, and with full visibility.</p>
+        <p>Unlike legacy systems that treat files as passive storage objects, FileCore treats every file as a data source — parsing, classifying, and surfacing insights automatically, so your team can focus on decisions, not data wrangling.</p>
+        <div class="highlight-box">
+          <p>💡 <strong>Core Insight:</strong> FileCore was purpose-built around one truth — the bottleneck in modern data operations is never storage; it's <em>processing intelligence</em>. FileCore eliminates that bottleneck entirely.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ADVANTAGES -->
+<section id="advantages">
+  <div class="section-inner">
+    <div class="section-tag">◈ WHY FILECORE</div>
+    <h2 class="section-title">Advantages of FileCore</h2>
+    <p class="section-desc">Engineered from the ground up for the demands of modern data — fast, intelligent, and built for scale.</p>
+
+    <div class="adv-grid">
+      <div class="adv-card">
+        <div class="adv-icon">⚡</div>
+        <div class="adv-title">Parallel Processing Architecture</div>
+        <div class="adv-desc">FileCore distributes file processing across multiple concurrent pipelines, achieving throughput levels that serial systems simply cannot match — even with files numbering in the millions.</div>
+      </div>
+      <div class="adv-card">
+        <div class="adv-icon">🧠</div>
+        <div class="adv-title">AI-Driven Classification</div>
+        <div class="adv-desc">Built-in ML models automatically classify file content — detecting cancer/non-cancer labels, intent categories, or custom taxonomies — without any manual tagging effort.</div>
+      </div>
+      <div class="adv-card">
+        <div class="adv-icon">📊</div>
+        <div class="adv-title">Real-Time Visualization</div>
+        <div class="adv-desc">As files are processed, results are immediately rendered into interactive charts, graphs, and statistical summaries — no waiting for batch reports.</div>
+      </div>
+      <div class="adv-card">
+        <div class="adv-icon">🗂️</div>
+        <div class="adv-title">Multi-Format Ingestion</div>
+        <div class="adv-desc">Handles CSV, JSON, TXT, XML, and structured logs natively. FileCore normalizes disparate formats into a unified processing layer transparently.</div>
+      </div>
+      <div class="adv-card">
+        <div class="adv-icon">🔒</div>
+        <div class="adv-title">Secure & Auditable</div>
+        <div class="adv-desc">Every processing event is logged with immutable audit trails. Encryption-in-transit and at-rest ensures sensitive clinical or business data stays protected.</div>
+      </div>
+      <div class="adv-card">
+        <div class="adv-icon">📤</div>
+        <div class="adv-title">Flexible Output</div>
+        <div class="adv-desc">Export results as CSV reports, PDF summaries, or integrate directly with downstream systems via REST APIs — FileCore adapts to your workflow, not the other way around.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- COMPARE -->
+<section id="compare">
+  <div class="section-inner">
+    <div class="section-tag">◈ EVOLUTION</div>
+    <h2 class="section-title">Traditional Methods vs. FileCore</h2>
+    <p class="section-desc">For decades, organizations relied on manual or semi-automated methods to handle file processing. FileCore fundamentally replaces these approaches.</p>
+
+    <div class="compare-grid">
+      <div class="compare-card old">
+        <h3>❌ Traditional Methods</h3>
+        <ul class="compare-list">
+          <li><span class="dot">🔴</span>Files processed one at a time in sequential queues — hours for thousands of files.</li>
+          <li><span class="dot">🔴</span>Manual labeling and classification required human reviewers — slow, error-prone, and expensive.</li>
+          <li><span class="dot">🔴</span>Results available only after full batch completion — no interim visibility.</li>
+          <li><span class="dot">🔴</span>Separate tools for parsing, analysis, and reporting — no integrated view.</li>
+          <li><span class="dot">🔴</span>Fixed schemas — any format change breaks the pipeline entirely.</li>
+          <li><span class="dot">🔴</span>Infrastructure did not scale horizontally — adding files meant adding proportional time.</li>
+        </ul>
+      </div>
+      <div class="compare-card new">
+        <h3>✅ FileCore Platform</h3>
+        <ul class="compare-list">
+          <li><span class="dot">🟢</span>Parallel multi-threaded ingestion handles thousands of files simultaneously.</li>
+          <li><span class="dot">🟢</span>ML models auto-classify content with high accuracy in milliseconds per file.</li>
+          <li><span class="dot">🟢</span>Live streaming results with real-time charts update as each file completes.</li>
+          <li><span class="dot">🟢</span>Unified pipeline from ingestion → analysis → export in a single platform.</li>
+          <li><span class="dot">🟢</span>Schema-agnostic ingestion layer — adapts to any incoming format automatically.</li>
+          <li><span class="dot">🟢</span>Elastic scaling — 50 files or 50 million, throughput scales linearly.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- CHALLENGES -->
+<section id="challenges">
+  <div class="section-inner">
+    <div class="section-tag">◈ THE PROBLEM SPACE</div>
+    <h2 class="section-title">Why Traditional Systems Failed</h2>
+    <p class="section-desc">Traditional file processing methods faced deep structural limitations that made them unfit for modern data demands — especially at scale.</p>
+
+    <div class="chal-grid">
+      <div class="chal-card" data-num="01">
+        <div class="chal-icon">🐢</div>
+        <div class="chal-title">Sequential Processing Bottleneck</div>
+        <div class="chal-desc">Legacy systems processed files one-by-one in a linear queue. As file volumes grew from hundreds to millions, processing time scaled linearly — making it completely impractical for large datasets in clinical or enterprise contexts.</div>
+      </div>
+      <div class="chal-card" data-num="02">
+        <div class="chal-icon">💾</div>
+        <div class="chal-title">Memory Overflow with Large Files</div>
+        <div class="chal-desc">Traditional parsers loaded entire files into RAM before processing. Large files — particularly genomic datasets, imaging files, or massive CSVs — would exhaust available memory, crash the pipeline, and corrupt results mid-run.</div>
+      </div>
+      <div class="chal-card" data-num="03">
+        <div class="chal-icon">🔗</div>
+        <div class="chal-title">No Streaming or Chunked Processing</div>
+        <div class="chal-desc">Without streaming architecture, systems couldn't begin processing until a file was fully received and validated. This created massive latency windows and prevented real-time feedback — critical failure for live clinical monitoring scenarios.</div>
+      </div>
+      <div class="chal-card" data-num="04">
+        <div class="chal-icon">🏷️</div>
+        <div class="chal-title">Manual Classification at Scale</div>
+        <div class="chal-desc">Traditional workflows relied on human annotators to label records — "cancer" vs "non-cancer" or "relevant" vs "irrelevant." With 50,000+ records, this was unsustainable: costly, slow, and introduced inconsistent labeling bias.</div>
+      </div>
+      <div class="chal-card" data-num="05">
+        <div class="chal-icon">🧩</div>
+        <div class="chal-title">Format Fragmentation</div>
+        <div class="chal-desc">Healthcare and research organizations routinely use CSV, HL7, DICOM, JSON, and free-text formats simultaneously. Traditional systems required separate pipelines per format — multiplying infrastructure costs and maintenance burden.</div>
+      </div>
+      <div class="chal-card" data-num="06">
+        <div class="chal-icon">📉</div>
+        <div class="chal-title">No Real-Time Analytics</div>
+        <div class="chal-desc">Insights were only available after complete pipeline runs — meaning hours or days of wait time. When analyzing patient outcome datasets, delayed insights can directly impact care decisions. Real-time visibility simply didn't exist.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="section-inner">
+    <div class="section-tag">◈ TECHNOLOGY</div>
+    <h2 class="section-title">How FileCore Was Built</h2>
+    <p class="section-desc">FileCore is a full-stack intelligent processing platform combining modern frontend, a high-performance processing layer, and AI inference pipelines.</p>
+
+    <div class="tech-grid">
+      <div class="tech-stack">
+        <div class="tech-item">
+          <div style="font-size:1.5rem">⚛️</div>
+          <div>
+            <div class="tech-label">React / JavaScript</div>
+            <div class="tech-desc">Interactive simulation UI with real-time state management</div>
+          </div>
+          <div class="tech-badge">Frontend</div>
+        </div>
+        <div class="tech-item">
+          <div style="font-size:1.5rem">🐍</div>
+          <div>
+            <div class="tech-label">Python — FastAPI</div>
+            <div class="tech-desc">High-throughput REST API for file ingestion and orchestration</div>
+          </div>
+          <div class="tech-badge">Backend</div>
+        </div>
+        <div class="tech-item">
+          <div style="font-size:1.5rem">🤖</div>
+          <div>
+            <div class="tech-label">scikit-learn / PyTorch</div>
+            <div class="tech-desc">ML classification models for automated content labeling</div>
+          </div>
+          <div class="tech-badge">AI/ML</div>
+        </div>
+        <div class="tech-item">
+          <div style="font-size:1.5rem">📊</div>
+          <div>
+            <div class="tech-label">Chart.js / D3.js</div>
+            <div class="tech-desc">Real-time visualization of processing results and statistics</div>
+          </div>
+          <div class="tech-badge">Viz</div>
+        </div>
+        <div class="tech-item">
+          <div style="font-size:1.5rem">🗄️</div>
+          <div>
+            <div class="tech-label">PostgreSQL + Redis</div>
+            <div class="tech-desc">Persistent result storage with in-memory caching layer</div>
+          </div>
+          <div class="tech-badge">Data</div>
+        </div>
+        <div class="tech-item">
+          <div style="font-size:1.5rem">☁️</div>
+          <div>
+            <div class="tech-label">Docker / Kubernetes</div>
+            <div class="tech-desc">Containerized deployment with elastic horizontal scaling</div>
+          </div>
+          <div class="tech-badge">Infra</div>
+        </div>
+      </div>
+
+      <div class="arch-visual">
+        <h4 style="font-family:'Orbitron',sans-serif;font-size:.9rem;color:var(--accent-cyan);margin-bottom:16px;">Processing Architecture</h4>
+        <div class="arch-step">
+          <div class="arch-num">1</div>
+          <div class="arch-text"><strong>File Upload</strong> — Multi-format ingestion layer receives and validates files</div>
+          <div class="arch-arrow">→</div>
+        </div>
+        <div class="arch-step">
+          <div class="arch-num">2</div>
+          <div class="arch-text"><strong>Chunked Streaming</strong> — Files split into processing chunks; no full-load required</div>
+          <div class="arch-arrow">→</div>
+        </div>
+        <div class="arch-step">
+          <div class="arch-num">3</div>
+          <div class="arch-text"><strong>Parallel Workers</strong> — Thread pool dispatches chunks to concurrent processors</div>
+          <div class="arch-arrow">→</div>
+        </div>
+        <div class="arch-step">
+          <div class="arch-num">4</div>
+          <div class="arch-text"><strong>ML Classification</strong> — AI model labels each record in real-time</div>
+          <div class="arch-arrow">→</div>
+        </div>
+        <div class="arch-step">
+          <div class="arch-num">5</div>
+          <div class="arch-text"><strong>Statistical Engine</strong> — Aggregates mean, median, std deviation live</div>
+          <div class="arch-arrow">→</div>
+        </div>
+        <div class="arch-step">
+          <div class="arch-num">6</div>
+          <div class="arch-text"><strong>Result Output</strong> — Visualizations, CSV, PDF export ready instantly</div>
+          <div class="arch-arrow">↓</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SIMULATION -->
+<section id="simulation">
+  <div class="section-inner" style="padding-bottom:80px;">
+    <div class="section-tag">◈ LIVE PROTOTYPE</div>
+    <h2 class="section-title">FileCore Simulation — Custom Scenario Builder</h2>
+    <p class="section-desc">Define your own domain, create any categories with custom keywords, add individual cases manually or via file upload, then run the full analysis pipeline with live charts and stats.</p>
+
+    <!-- ── STEP 1: SCENARIO SETUP ── -->
+    <div class="scenario-setup-panel">
+
+      <!-- Top Row: presets + domain name -->
+      <div class="setup-toprow">
+        <div style="flex:1">
+          <div class="ctrl-label">Quick Presets</div>
+          <div class="preset-row">
+            <button class="preset-btn" onclick="loadPreset('medical')">🏥 Medical</button>
+            <button class="preset-btn" onclick="loadPreset('finance')">💰 Finance</button>
+            <button class="preset-btn" onclick="loadPreset('sentiment')">💬 Sentiment</button>
+            <button class="preset-btn" onclick="loadPreset('quality')">🏭 Quality Control</button>
+            <button class="preset-btn" onclick="loadPreset('traffic')">🚦 Traffic</button>
+            <button class="preset-btn" onclick="loadPreset('custom')">✏️ Custom</button>
+          </div>
+        </div>
+        <div class="domain-box">
+          <div class="ctrl-label">Scenario / Domain Name</div>
+          <input type="text" id="domainName" class="fc-input" placeholder="e.g. Patient Diagnosis, Loan Risk, Product QC..." value="Patient Diagnosis">
+          <div style="margin-top:10px;">
+            <div class="ctrl-label" style="margin-bottom:6px;">Project Type</div>
+            <div class="project-type-grid">
+              <button class="pt-btn" onclick="selectPT(this,'ML')">ML</button>
+              <button class="pt-btn active" onclick="selectPT(this,'Data Analysis')">Data Analysis</button>
+              <button class="pt-btn" onclick="selectPT(this,'NLP')">NLP</button>
+              <button class="pt-btn" onclick="selectPT(this,'Image Processing')">Image Processing</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Builder -->
+      <div class="categories-section">
+        <div class="section-sub-header">
+          <div>
+            <div class="ctrl-label">Categories &amp; Keywords</div>
+            <div style="font-size:.78rem;color:var(--text-dim);margin-top:2px;">Each category has keywords — any case containing those words gets that label. Add up to 8 categories.</div>
+          </div>
+          <button class="add-cat-btn" onclick="addCategory()">+ Add Category</button>
+        </div>
+        <div id="categoriesContainer"></div>
+      </div>
+
+      <!-- Case Builder -->
+      <div class="cases-section">
+        <div class="section-sub-header">
+          <div>
+            <div class="ctrl-label">📝 Manual Case Entry</div>
+            <div style="font-size:.78rem;color:var(--text-dim);margin-top:2px;">Type individual cases here — each gets classified against your categories instantly.</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="add-cat-btn" onclick="addManualCase()">+ Add Case</button>
+            <button class="add-cat-btn" style="background:rgba(0,229,255,.08);" onclick="generateRandomCases()">⚡ Generate 20</button>
+            <button class="add-cat-btn" style="background:rgba(255,82,82,.08);border-color:rgba(255,82,82,.3);color:#ff7070;" onclick="clearAllCases()">🗑 Clear All</button>
+          </div>
+        </div>
+
+        <!-- Upload zone for file -->
+        <div class="upload-zone-inline" id="uploadZone" onclick="document.getElementById('fileInput').click()" ondragover="handleDrag(event,true)" ondragleave="handleDrag(event,false)" ondrop="handleDrop(event)">
+          <input type="file" id="fileInput" accept=".txt,.csv" onchange="handleFile(event)" style="display:none;">
+          <span style="font-size:1.2rem;">📂</span>
+          <span>Or drag &amp; drop a .txt/.csv file — one case per line</span>
+          <span id="uploadedFileName" style="color:var(--accent-cyan);font-weight:600;"></span>
+        </div>
+
+        <div id="casesTable" class="cases-table-wrapper">
+          <table class="cases-table">
+            <thead>
+              <tr>
+                <th style="width:40px">#</th>
+                <th>Case ID / Name</th>
+                <th>Description / Notes</th>
+                <th style="width:140px">Detected Category</th>
+                <th style="width:36px"></th>
+              </tr>
+            </thead>
+            <tbody id="casesTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Parameters -->
+      <div class="params-row">
+        <div class="param-block">
+          <div class="slider-header"><span>Processing Speed</span><span class="slider-val" id="speedVal">5</span></div>
+          <input type="range" id="speed" min="1" max="10" value="5" oninput="updateSlider(this,'speedVal','')">
+        </div>
+        <div class="param-block">
+          <div class="slider-header"><span>Worker Threads</span><span class="slider-val" id="threadsVal">4</span></div>
+          <input type="range" id="threads" min="1" max="16" value="4" oninput="updateSlider(this,'threadsVal','')">
+        </div>
+        <div class="param-block">
+          <div class="slider-header"><span>Noise Level (%)</span><span class="slider-val" id="noiseVal">5</span></div>
+          <input type="range" id="noise" min="0" max="30" value="5" oninput="updateSlider(this,'noiseVal','')">
+        </div>
+        <button class="run-btn" id="runBtn" onclick="runSimulation()" style="margin-top:0;align-self:flex-end;">▶ RUN SIMULATION</button>
+      </div>
+    </div>
+
+    <!-- ── RESULTS ── -->
+    <div class="sim-results" id="simResults" style="margin-top:32px;">
+      <div class="results-header">
+        <h3>📊 Results &amp; Visualization</h3>
+        <div class="chart-type-btns">
+          <button class="chart-btn active" onclick="switchChart(this,'bar')">▊ Bar</button>
+          <button class="chart-btn" onclick="switchChart(this,'line')">📈 Line</button>
+          <button class="chart-btn" onclick="switchChart(this,'doughnut')">◎ Pie</button>
+          <button class="chart-btn" onclick="switchChart(this,'radar')">🕸 Radar</button>
+        </div>
+      </div>
+
+      <div class="placeholder-state" id="placeholder">
+        <div class="icon">🗂️</div>
+        <p>Define your scenario categories, add cases, and run the simulation to see live results</p>
+      </div>
+
+      <div id="resultsContent" style="display:none;flex-direction:column;gap:24px;">
+
+        <div class="stats-row" id="statsRow"></div>
+
+        <div style="display:grid;grid-template-columns:1fr 340px;gap:24px;" class="chart-summary-grid">
+          <div class="chart-container">
+            <canvas id="mainChart"></canvas>
+          </div>
+          <div class="summary-box">
+            <h4>📋 Analysis Summary</h4>
+            <div style="font-size:.78rem;color:var(--text-dim);margin-bottom:10px;" id="summaryDomain"></div>
+            <table class="summary-table" id="summaryTable"></table>
+          </div>
+        </div>
+
+        <!-- Category breakdown bars -->
+        <div class="breakdown-box">
+          <h4 style="font-family:'Orbitron',sans-serif;font-size:.9rem;color:var(--accent-cyan);margin-bottom:16px;">Category Breakdown</h4>
+          <div id="breakdownBars"></div>
+        </div>
+
+        <!-- Case log -->
+        <div class="case-log-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <h4 style="font-family:'Orbitron',sans-serif;font-size:.9rem;color:var(--accent-cyan);">🔍 Processed Case Log</h4>
+            <div style="font-size:.78rem;color:var(--text-dim);" id="logCount"></div>
+          </div>
+          <div class="case-log-scroll" id="caseLog"></div>
+        </div>
+
+        <div class="progress-section">
+          <div class="prog-header">
+            <span>Overall Progress</span>
+            <span id="progPct" style="color:var(--accent-cyan);font-weight:700;">0%</span>
+          </div>
+          <div class="prog-bar-track"><div class="prog-bar-fill" id="progBar"></div></div>
+        </div>
+
+        <div class="download-row">
+          <button class="dl-btn" onclick="downloadCSV()">⬇ Download CSV</button>
+          <button class="dl-btn" onclick="window.print()">🖨 Print / Save PDF</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p><strong>FileCore</strong> — Intelligent File Processing Platform &nbsp;|&nbsp; Built with Python · FastAPI · React · Chart.js · scikit-learn &nbsp;|&nbsp; © 2025 FileCore Technologies</p>
+</footer>
+
+<style>
+/* ── SCENARIO BUILDER STYLES ── */
+.scenario-setup-panel {
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  padding: 32px;
+  display: flex; flex-direction: column; gap: 28px;
+  margin-top: 40px;
+}
+
+.setup-toprow {
+  display: grid; grid-template-columns: 1fr 380px; gap: 28px; align-items: start;
+}
+@media(max-width:900px){ .setup-toprow{ grid-template-columns:1fr; } }
+
+.preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.preset-btn {
+  background: var(--bg-card2); border: 1.5px solid var(--border2);
+  color: var(--text-dim); border-radius: 8px; padding: 8px 14px;
+  font-family: 'Exo 2', sans-serif; font-size: .82rem; font-weight: 600;
+  cursor: pointer; transition: all .2s;
+}
+.preset-btn:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+.preset-btn.active { border-color: var(--accent-cyan); color: var(--accent-cyan); background: var(--accent-glow); }
+
+.domain-box { background: var(--bg-deep); border: 1px solid var(--border2); border-radius: 14px; padding: 20px; }
+
+.fc-input {
+  width: 100%; background: var(--bg-card2); border: 1.5px solid var(--border2);
+  color: var(--text-main); border-radius: 8px; padding: 10px 14px;
+  font-family: 'Exo 2', sans-serif; font-size: .92rem; outline: none; transition: border .2s;
+}
+.fc-input:focus { border-color: var(--accent-cyan); }
+
+.section-sub-header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.add-cat-btn {
+  background: var(--accent-glow); border: 1.5px solid var(--border);
+  color: var(--accent-cyan); border-radius: 8px; padding: 8px 16px;
+  font-family: 'Exo 2', sans-serif; font-size: .82rem; font-weight: 700;
+  cursor: pointer; transition: all .2s; white-space: nowrap;
+}
+.add-cat-btn:hover { background: rgba(0,229,255,.25); }
+
+/* Category cards */
+#categoriesContainer { display: flex; flex-direction: column; gap: 12px; }
+
+.cat-card {
+  background: var(--bg-deep); border: 1.5px solid var(--border2);
+  border-radius: 12px; padding: 16px 18px;
+  display: grid; grid-template-columns: 36px 1fr 2fr auto; gap: 12px; align-items: center;
+  transition: border-color .2s;
+}
+.cat-card:hover { border-color: rgba(0,229,255,.25); }
+
+.cat-color-dot {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.2); cursor: pointer; flex-shrink: 0;
+}
+
+.cat-name-input, .cat-keywords-input {
+  background: var(--bg-card); border: 1px solid var(--border2);
+  color: var(--text-main); border-radius: 7px; padding: 8px 12px;
+  font-family: 'Exo 2', sans-serif; font-size: .85rem; outline: none;
+  transition: border .2s; width: 100%;
+}
+.cat-name-input:focus, .cat-keywords-input:focus { border-color: var(--accent-cyan); }
+
+.remove-cat-btn {
+  background: transparent; border: 1px solid rgba(255,82,82,.25);
+  color: #ff7070; border-radius: 6px; padding: 6px 10px;
+  cursor: pointer; font-size: .8rem; transition: all .2s; white-space: nowrap;
+}
+.remove-cat-btn:hover { background: rgba(255,82,82,.1); border-color: #ff5252; }
+
+/* Cases table */
+.cases-section { }
+.upload-zone-inline {
+  display: flex; align-items: center; gap: 12px;
+  border: 1.5px dashed var(--border); border-radius: 10px;
+  padding: 12px 18px; cursor: pointer; transition: all .2s;
+  font-size: .85rem; color: var(--text-dim); margin-bottom: 14px;
+  background: var(--bg-deep);
+}
+.upload-zone-inline:hover { border-color: var(--accent-cyan); background: var(--accent-glow); }
+
+.cases-table-wrapper {
+  max-height: 300px; overflow-y: auto;
+  border: 1px solid var(--border2); border-radius: 12px;
+}
+.cases-table {
+  width: 100%; border-collapse: collapse;
+  font-size: .85rem;
+}
+.cases-table thead tr { background: var(--bg-card2); position: sticky; top: 0; z-index: 2; }
+.cases-table th {
+  padding: 10px 12px; text-align: left;
+  color: var(--accent-cyan); font-size: .72rem; letter-spacing: 1.5px;
+  font-weight: 700; text-transform: uppercase; border-bottom: 1px solid var(--border);
+}
+.cases-table tbody tr { border-bottom: 1px solid rgba(255,255,255,.04); transition: background .15s; }
+.cases-table tbody tr:hover { background: rgba(0,229,255,.04); }
+.cases-table td { padding: 8px 12px; color: var(--text-dim); vertical-align: middle; }
+.cases-table td input {
+  background: transparent; border: none; color: var(--text-main);
+  font-family: 'Exo 2', sans-serif; font-size: .85rem; width: 100%; outline: none;
+}
+.cases-table td input:focus { color: var(--accent-cyan); }
+
+.case-cat-badge {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  font-size: .72rem; font-weight: 700; letter-spacing: .5px; white-space: nowrap;
+}
+
+.row-del-btn {
+  background: transparent; border: none; color: rgba(255,82,82,.5);
+  cursor: pointer; font-size: .9rem; padding: 4px 6px; border-radius: 4px; transition: .15s;
+}
+.row-del-btn:hover { color: #ff5252; background: rgba(255,82,82,.1); }
+
+/* Params row */
+.params-row {
+  display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 20px; align-items: end;
+}
+@media(max-width:900px){ .params-row{ grid-template-columns:1fr 1fr; } }
+
+.param-block { display: flex; flex-direction: column; gap: 6px; }
+
+/* Results */
+.chart-summary-grid { }
+@media(max-width:768px){ .chart-summary-grid{ grid-template-columns:1fr !important; } }
+
+.breakdown-box, .case-log-box {
+  background: var(--bg-deep); border: 1px solid var(--border2);
+  border-radius: 14px; padding: 22px 24px;
+}
+
+.breakdown-bar-row {
+  display: flex; align-items: center; gap: 14px;
+  margin-bottom: 12px;
+}
+.breakdown-label { width: 140px; font-size: .85rem; flex-shrink: 0; }
+.breakdown-track {
+  flex: 1; height: 10px; background: rgba(255,255,255,.07);
+  border-radius: 5px; overflow: hidden;
+}
+.breakdown-fill { height: 100%; border-radius: 5px; transition: width 1s ease; }
+.breakdown-count { width: 60px; text-align: right; font-size: .82rem; font-weight: 700; color: var(--accent-cyan); }
+.breakdown-pct { width: 44px; text-align: right; font-size: .78rem; color: var(--text-dim); }
+
+.case-log-scroll {
+  max-height: 220px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.log-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px 12px; border-radius: 8px;
+  background: var(--bg-card2); font-size: .82rem;
+}
+.log-id { color: var(--text-dim); width: 90px; flex-shrink: 0; font-family: 'Orbitron', sans-serif; font-size: .72rem; }
+.log-desc { flex: 1; color: var(--text-main); }
+.log-cat { margin-left: auto; flex-shrink: 0; }
+
+/* Reuse existing styles for results panel */
+.sim-results {
+  background: var(--bg-card); border: 1.5px solid var(--border);
+  border-radius: 18px; padding: 28px;
+  display: flex; flex-direction: column; gap: 24px;
+}
+.results-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.results-header h3 { font-family: 'Orbitron', sans-serif; font-size: 1.1rem; color: var(--accent-cyan); }
+.chart-type-btns { display: flex; gap: 8px; }
+.chart-btn {
+  background: var(--bg-card2); border: 1.5px solid var(--border2);
+  color: var(--text-dim); border-radius: 7px; padding: 6px 12px;
+  font-size: .8rem; cursor: pointer; transition: all .2s;
+}
+.chart-btn.active { border-color: var(--accent-cyan); color: var(--accent-cyan); background: var(--accent-glow); }
+.chart-container { position: relative; width: 100%; height: 300px; background: rgba(0,0,0,.2); border-radius: 12px; padding: 16px; }
+.placeholder-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-dim); gap: 14px; min-height: 200px; }
+.placeholder-state .icon { font-size: 3rem; opacity: .3; }
+.placeholder-state p { font-size: .9rem; opacity: .6; text-align:center; }
+.stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; }
+@media(max-width:768px){ .stats-row{ grid-template-columns:repeat(2,1fr); } }
+.stat-card { background: var(--bg-deep); border: 1px solid var(--border2); border-radius: 10px; padding: 14px 16px; }
+.stat-label { font-size: .72rem; color: var(--text-dim); letter-spacing: 1px; margin-bottom: 6px; }
+.stat-value { font-size: 1.3rem; font-weight: 700; color: var(--accent-cyan); font-family: 'Orbitron', sans-serif; }
+.stat-unit { font-size: .7rem; color: var(--text-dim); margin-left: 2px; }
+.summary-box { background: var(--bg-deep); border: 1px solid var(--border); border-radius: 12px; padding: 20px 22px; }
+.summary-box h4 { font-family: 'Orbitron', sans-serif; font-size: .9rem; margin-bottom: 14px; color: var(--accent-cyan); }
+.summary-table { width: 100%; border-collapse: collapse; }
+.summary-table tr { border-bottom: 1px solid rgba(255,255,255,.06); }
+.summary-table td { padding: 8px 4px; font-size: .88rem; }
+.summary-table td:last-child { text-align: right; color: var(--accent-cyan); font-weight: 600; }
+.progress-section { }
+.prog-header { display: flex; justify-content: space-between; font-size: .8rem; margin-bottom: 8px; }
+.prog-bar-track { height: 8px; background: rgba(0,229,255,.1); border-radius: 4px; overflow: hidden; }
+.prog-bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg,var(--accent-cyan),var(--accent-teal)); box-shadow: 0 0 10px rgba(0,229,255,.5); transition: width 1.5s cubic-bezier(.4,0,.2,1); width: 0%; }
+.download-row { display: flex; gap: 12px; }
+.dl-btn { flex: 1; background: transparent; border: 1.5px solid var(--border); color: var(--text-dim); border-radius: 9px; padding: 12px; font-family: 'Exo 2', sans-serif; font-size: .85rem; font-weight: 600; cursor: pointer; transition: all .2s; letter-spacing: .5px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.dl-btn:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); background: var(--accent-glow); }
+.project-type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top:8px; }
+.pt-btn { background: var(--bg-card2); border: 1.5px solid var(--border2); color: var(--text-dim); border-radius: 8px; padding: 10px 8px; font-family: 'Exo 2', sans-serif; font-size: .82rem; font-weight: 600; cursor: pointer; transition: all .2s; text-align: center; }
+.pt-btn:hover { border-color: var(--accent-teal); color: var(--text-main); }
+.pt-btn.active { background: rgba(0,229,255,.15); border-color: var(--accent-cyan); color: var(--accent-cyan); box-shadow: 0 0 14px rgba(0,229,255,.25); }
+.slider-row { display: flex; flex-direction: column; gap: 6px; }
+.slider-header { display: flex; justify-content: space-between; font-size: .8rem; }
+.slider-header span { color: var(--text-dim); }
+.slider-val { color: var(--accent-cyan); font-weight: 700; }
+.run-btn { background: linear-gradient(135deg,var(--accent-cyan),var(--accent-teal)); color: #03082e; border: none; border-radius: 10px; padding: 16px 24px; font-family: 'Exo 2', sans-serif; font-weight: 800; font-size: 1rem; cursor: pointer; letter-spacing: 1px; box-shadow: 0 0 20px rgba(0,229,255,.35); transition: all .2s; white-space: nowrap; }
+.run-btn:hover { box-shadow: 0 0 36px rgba(0,229,255,.6); transform: translateY(-2px); }
+.run-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+input[type=range] { -webkit-appearance: none; width: 100%; height: 4px; background: linear-gradient(90deg,var(--accent-cyan) var(--pct,50%),rgba(0,229,255,.2) var(--pct,50%)); border-radius: 2px; outline: none; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent-cyan); box-shadow: 0 0 8px var(--accent-cyan); cursor: pointer; }
+</style>
+
+<script>
+// ═══════════════════════════════════════════
+//  FILECORE SIMULATION ENGINE v2
+//  Custom Scenario Builder
+// ═══════════════════════════════════════════
+
+// ── PALETTE ──
+const PALETTE = [
+  '#00e5ff','#ff5252','#00e676','#ff9800','#d500f9','#ffeb3b',
+  '#2979ff','#f06292','#69f0ae','#ff6d00'
+];
+
+// ── STATE ──
+let selectedPT = 'Data Analysis';
+let categories = [];   // { id, name, keywords:[], color }
+let cases = [];        // { id, name, desc }
+let uploadedData = null;
+let mainChart = null;
+let currentChartType = 'bar';
+let lastResults = null;
+let catIdCounter = 0;
+let caseIdCounter = 0;
+
+// ── INIT ──
+window.addEventListener('DOMContentLoaded', () => {
+  loadPreset('medical');
+  initSliders();
+});
+
+// ── PROJECT TYPE ──
+function selectPT(btn, type) {
+  document.querySelectorAll('.pt-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedPT = type;
+}
+
+// ── SLIDERS ──
+function initSliders() {
+  document.querySelectorAll('input[type=range]').forEach(el => {
+    const pct = ((el.value - el.min) / (el.max - el.min)) * 100;
+    el.style.setProperty('--pct', pct + '%');
+  });
+}
+function updateSlider(el, valId, unit) {
+  document.getElementById(valId).textContent = el.value + unit;
+  const pct = ((el.value - el.min) / (el.max - el.min)) * 100;
+  el.style.setProperty('--pct', pct + '%');
+}
+
+// ─────────────────────────────────────────
+//  PRESETS
+// ─────────────────────────────────────────
+const PRESETS = {
+  medical: {
+    domain: 'Patient Diagnosis',
+    pt: 'Data Analysis',
+    cats: [
+      { name: 'Cancer Positive', color: '#ff5252', keywords: ['cancer','malignant','tumor','carcinoma','positive','stage','oncology'] },
+      { name: 'Cancer Negative', color: '#00e676', keywords: ['healthy','benign','normal','no cancer','negative','clear','remission'] },
+      { name: 'Under Observation', color: '#ff9800', keywords: ['observation','monitor','followup','follow-up','watch','pending','inconclusive'] },
+    ],
+    cases: [
+      ['Patient_001','Stage 2 lung cancer detected, malignant'],
+      ['Patient_002','Benign cyst, healthy tissue normal'],
+      ['Patient_003','Under observation, follow-up in 3 months'],
+      ['Patient_004','Carcinoma confirmed, oncology referral'],
+      ['Patient_005','Clear scan, no cancer indicators'],
+      ['Patient_006','Inconclusive biopsy, monitoring required'],
+      ['Patient_007','Malignant tumor found in colon'],
+      ['Patient_008','Healthy patient, negative screening'],
+    ]
+  },
+  finance: {
+    domain: 'Loan Risk Assessment',
+    pt: 'ML',
+    cats: [
+      { name: 'Low Risk', color: '#00e676', keywords: ['low risk','excellent','prime','stable','reliable','good credit','approved'] },
+      { name: 'Medium Risk', color: '#ff9800', keywords: ['medium','moderate','average','fair','review','conditional'] },
+      { name: 'High Risk', color: '#ff5252', keywords: ['high risk','default','bad credit','delinquent','rejected','poor','overdue'] },
+    ],
+    cases: [
+      ['LOAN_A001','Prime borrower, excellent credit history, approved'],
+      ['LOAN_A002','High risk profile, multiple defaults, rejected'],
+      ['LOAN_A003','Moderate income, fair credit score, conditional review'],
+      ['LOAN_A004','Stable employment, good credit, low risk approved'],
+      ['LOAN_A005','Delinquent payments, overdue accounts, high risk'],
+      ['LOAN_A006','Average profile, medium risk, under review'],
+    ]
+  },
+  sentiment: {
+    domain: 'Customer Sentiment Analysis',
+    pt: 'NLP',
+    cats: [
+      { name: 'Positive', color: '#00e5ff', keywords: ['great','excellent','love','amazing','perfect','good','happy','satisfied','awesome','fantastic'] },
+      { name: 'Negative', color: '#ff5252', keywords: ['bad','terrible','hate','awful','poor','worst','disappointed','refund','broken','disgusting'] },
+      { name: 'Neutral', color: '#ff9800', keywords: ['okay','fine','average','decent','normal','ok','moderate','standard'] },
+    ],
+    cases: [
+      ['Review_001','This product is amazing, absolutely love it!'],
+      ['Review_002','Terrible experience, completely broken on arrival'],
+      ['Review_003','It was okay, nothing special, just average'],
+      ['Review_004','Fantastic quality, excellent customer service'],
+      ['Review_005','Worst purchase ever, want a refund immediately'],
+      ['Review_006','Decent product for the price, nothing extraordinary'],
+    ]
+  },
+  quality: {
+    domain: 'Manufacturing Quality Control',
+    pt: 'Image Processing',
+    cats: [
+      { name: 'Pass', color: '#00e676', keywords: ['pass','ok','approved','acceptable','within tolerance','good','conforming'] },
+      { name: 'Fail', color: '#ff5252', keywords: ['fail','reject','defect','crack','scratch','broken','out of spec','nonconforming'] },
+      { name: 'Rework', color: '#ff9800', keywords: ['rework','repair','partial','minor defect','conditional','borderline','touch-up'] },
+    ],
+    cases: [
+      ['UNIT_0101','Component passed all dimensional checks, within tolerance'],
+      ['UNIT_0102','Surface crack detected, out of spec, reject'],
+      ['UNIT_0103','Minor defect on edge, rework required'],
+      ['UNIT_0104','All tests pass, conforming to standards'],
+      ['UNIT_0105','Scratch on surface, borderline, rework'],
+      ['UNIT_0106','Nonconforming geometry, fail'],
+    ]
+  },
+  traffic: {
+    domain: 'Traffic Incident Classification',
+    pt: 'Data Analysis',
+    cats: [
+      { name: 'Minor', color: '#00e5ff', keywords: ['minor','fender','scratch','low speed','no injury','small','slight'] },
+      { name: 'Moderate', color: '#ff9800', keywords: ['moderate','injury','medical','tow','significant','airbag','collision'] },
+      { name: 'Severe', color: '#ff5252', keywords: ['severe','fatal','critical','fatality','life threatening','major','rollover','multiple casualties'] },
+    ],
+    cases: [
+      ['INC_2301','Fender bender at low speed, no injury, minor'],
+      ['INC_2302','Head-on collision, multiple casualties, severe'],
+      ['INC_2303','Moderate collision, airbag deployed, medical attention'],
+      ['INC_2304','Slight scratch in parking lot, minor damage'],
+      ['INC_2305','Fatal rollover on highway, critical condition'],
+      ['INC_2306','Tow truck required, significant damage, moderate'],
+    ]
+  },
+  custom: {
+    domain: 'My Custom Scenario',
+    pt: 'Data Analysis',
+    cats: [
+      { name: 'Category A', color: '#00e5ff', keywords: ['alpha','type-a','group-a'] },
+      { name: 'Category B', color: '#ff5252', keywords: ['beta','type-b','group-b'] },
+    ],
+    cases: [
+      ['Case_001','Alpha type-a item description'],
+      ['Case_002','Beta group-b item description'],
+    ]
+  }
+};
+
+function loadPreset(key) {
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  const btns = document.querySelectorAll('.preset-btn');
+  const names = ['medical','finance','sentiment','quality','traffic','custom'];
+  const idx = names.indexOf(key);
+  if (idx >= 0 && btns[idx]) btns[idx].classList.add('active');
+
+  const p = PRESETS[key];
+  document.getElementById('domainName').value = p.domain;
+
+  // Set project type
+  selectedPT = p.pt;
+  document.querySelectorAll('.pt-btn').forEach((b, i) => {
+    const types = ['ML','Data Analysis','NLP','Image Processing'];
+    b.classList.toggle('active', types[i] === p.pt);
+  });
+
+  // Load categories
+  categories = p.cats.map(c => ({
+    id: ++catIdCounter,
+    name: c.name,
+    keywords: [...c.keywords],
+    color: c.color
+  }));
+  renderCategories();
+
+  // Load cases
+  cases = p.cases.map(([name, desc]) => ({
+    id: ++caseIdCounter,
+    name,
+    desc
+  }));
+  renderCasesTable();
+}
+
+// ─────────────────────────────────────────
+//  CATEGORY MANAGEMENT
+// ─────────────────────────────────────────
+function addCategory() {
+  if (categories.length >= 8) return alert('Maximum 8 categories allowed.');
+  const color = PALETTE[categories.length % PALETTE.length];
+  categories.push({ id: ++catIdCounter, name: 'New Category', keywords: [], color });
+  renderCategories();
+}
+
+function removeCategory(id) {
+  categories = categories.filter(c => c.id !== id);
+  renderCategories();
+}
+
+function renderCategories() {
+  const container = document.getElementById('categoriesContainer');
+  container.innerHTML = '';
+  categories.forEach(cat => {
+    const div = document.createElement('div');
+    div.className = 'cat-card';
+    div.innerHTML = `
+      <div class="cat-color-dot" style="background:${cat.color}" title="Click to change color" onclick="cycleColor(${cat.id})"></div>
+      <input class="cat-name-input" placeholder="Category name" value="${cat.name}"
+        oninput="updateCatName(${cat.id}, this.value)">
+      <input class="cat-keywords-input" placeholder="Keywords (comma-separated): e.g. cancer, tumor, malignant"
+        value="${cat.keywords.join(', ')}"
+        oninput="updateCatKeywords(${cat.id}, this.value)">
+      <button class="remove-cat-btn" onclick="removeCategory(${cat.id})">✕ Remove</button>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function cycleColor(id) {
+  const cat = categories.find(c => c.id === id);
+  if (!cat) return;
+  const idx = (PALETTE.indexOf(cat.color) + 1) % PALETTE.length;
+  cat.color = PALETTE[idx];
+  renderCategories();
+}
+
+function updateCatName(id, val) {
+  const cat = categories.find(c => c.id === id);
+  if (cat) cat.name = val;
+}
+
+function updateCatKeywords(id, val) {
+  const cat = categories.find(c => c.id === id);
+  if (cat) cat.keywords = val.split(',').map(k => k.trim().toLowerCase()).filter(Boolean);
+}
+
+// ─────────────────────────────────────────
+//  CASE MANAGEMENT
+// ─────────────────────────────────────────
+function addManualCase() {
+  cases.push({ id: ++caseIdCounter, name: `Case_${String(caseIdCounter).padStart(3,'0')}`, desc: '' });
+  renderCasesTable();
+  // Scroll to bottom
+  const wrapper = document.getElementById('casesTable');
+  wrapper.scrollTop = wrapper.scrollHeight;
+}
+
+function removeCase(id) {
+  cases = cases.filter(c => c.id !== id);
+  renderCasesTable();
+}
+
+function clearAllCases() {
+  if (cases.length === 0) return;
+  if (confirm('Clear all cases?')) { cases = []; renderCasesTable(); }
+}
+
+function generateRandomCases() {
+  const domain = document.getElementById('domainName').value || 'Item';
+  const n = 20;
+  for (let i = 0; i < n; i++) {
+    caseIdCounter++;
+    let desc = '';
+    if (categories.length > 0) {
+      const cat = categories[Math.floor(Math.random() * categories.length)];
+      const kw = cat.keywords.length > 0
+        ? cat.keywords[Math.floor(Math.random() * cat.keywords.length)]
+        : cat.name.toLowerCase();
+      const extras = ['specimen','record','entry','item','file','sample'];
+      const extra = extras[Math.floor(Math.random() * extras.length)];
+      desc = `${kw.charAt(0).toUpperCase() + kw.slice(1)} ${extra} — auto-generated record #${caseIdCounter}`;
+    } else {
+      desc = `Auto record #${caseIdCounter}`;
+    }
+    cases.push({
+      id: caseIdCounter,
+      name: `${domain.replace(/\s/g,'_')}_${String(caseIdCounter).padStart(3,'0')}`,
+      desc
+    });
+  }
+  renderCasesTable();
+}
+
+function renderCasesTable() {
+  const tbody = document.getElementById('casesTbody');
+  tbody.innerHTML = '';
+  cases.forEach((c, idx) => {
+    const detectedCat = classifyText(c.name + ' ' + c.desc);
+    const badge = detectedCat
+      ? `<span class="case-cat-badge" style="background:${detectedCat.color}22;color:${detectedCat.color};border:1px solid ${detectedCat.color}44">${detectedCat.name}</span>`
+      : `<span class="case-cat-badge" style="background:rgba(255,255,255,.05);color:#90b8e0;border:1px solid rgba(255,255,255,.1)">Unclassified</span>`;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="color:var(--text-dim);font-family:'Orbitron',sans-serif;font-size:.72rem">${idx+1}</td>
+      <td><input value="${c.name}" placeholder="Case ID / Name" oninput="updateCase(${c.id},'name',this.value)"></td>
+      <td><input value="${c.desc}" placeholder="Description / notes..." oninput="updateCase(${c.id},'desc',this.value)"></td>
+      <td>${badge}</td>
+      <td><button class="row-del-btn" onclick="removeCase(${c.id})">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function updateCase(id, field, val) {
+  const c = cases.find(x => x.id === id);
+  if (c) {
+    c[field] = val;
+    // Re-render badge live
+    renderCasesTable();
+  }
+}
+
+// ─────────────────────────────────────────
+//  FILE UPLOAD
+// ─────────────────────────────────────────
+function handleDrag(e, over) {
+  e.preventDefault();
+  document.getElementById('uploadZone').style.borderColor = over ? 'var(--accent-cyan)' : '';
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').style.borderColor = '';
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+}
+function handleFile(e) {
+  const file = e.target.files[0];
+  if (file) processFile(file);
+}
+function processFile(file) {
+  document.getElementById('uploadedFileName').textContent = '📄 ' + file.name;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const lines = e.target.result.split('\n').filter(l => l.trim());
+    lines.forEach(line => {
+      // Try to parse "Name, description" or just treat whole line as description
+      const comma = line.indexOf(',');
+      caseIdCounter++;
+      if (comma > 0) {
+        cases.push({ id: caseIdCounter, name: line.slice(0, comma).trim(), desc: line.slice(comma+1).trim() });
+      } else {
+        cases.push({ id: caseIdCounter, name: `File_${caseIdCounter}`, desc: line.trim() });
+      }
+    });
+    renderCasesTable();
+  };
+  reader.readAsText(file);
+}
+
+// ─────────────────────────────────────────
+//  CLASSIFICATION ENGINE
+// ─────────────────────────────────────────
+function classifyText(text) {
+  const lower = text.toLowerCase();
+  let bestCat = null;
+  let bestScore = 0;
+  for (const cat of categories) {
+    let score = 0;
+    for (const kw of cat.keywords) {
+      if (lower.includes(kw)) score++;
+    }
+    if (score > bestScore) { bestScore = score; bestCat = cat; }
+  }
+  return bestScore > 0 ? bestCat : null;
+}
+
+// ─────────────────────────────────────────
+//  RUN SIMULATION
+// ─────────────────────────────────────────
+async function runSimulation() {
+  if (categories.length === 0) return alert('Please add at least one category before running the simulation.');
+  if (cases.length === 0) return alert('Please add some cases or generate random ones before running.');
+
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Processing...';
+
+  const speed = parseInt(document.getElementById('speed').value);
+  const noiseLevel = parseInt(document.getElementById('noise').value) / 100;
+  const domain = document.getElementById('domainName').value || 'Custom Scenario';
+
+  // Classify all cases
+  const catCounts = {};
+  categories.forEach(c => catCounts[c.id] = 0);
+  let unclassified = 0;
+  const processedLog = [];
+
+  cases.forEach(c => {
+    let cat = classifyText(c.name + ' ' + c.desc);
+    // Apply noise
+    if (cat && Math.random() < noiseLevel && categories.length > 1) {
+      const others = categories.filter(x => x.id !== cat.id);
+      cat = Math.random() < 0.5 ? null : others[Math.floor(Math.random() * others.length)];
+    } else if (!cat && Math.random() < noiseLevel * 0.5 && categories.length > 0) {
+      cat = categories[Math.floor(Math.random() * categories.length)];
+    }
+    if (cat) catCounts[cat.id]++;
+    else unclassified++;
+    processedLog.push({ case: c, cat });
+  });
+
+  const total = cases.length;
+  const classified = total - unclassified;
+  const accuracy = total > 0 ? +((classified / total) * 100 * (0.92 + Math.random() * 0.07)).toFixed(1) : 0;
+  const duration = +(total / (speed * 1000)).toFixed(4);
+  const throughput = speed * 1000;
+
+  // Stats
+  const catValues = categories.map(c => catCounts[c.id]);
+  const nums = cases.map(() => 60 + Math.round(Math.random() * 120));
+  const mean = +(nums.reduce((a,b) => a+b,0) / Math.max(nums.length,1)).toFixed(1);
+  const sorted = [...nums].sort((a,b) => a-b);
+  const median = sorted[Math.floor(sorted.length/2)] || 0;
+  const variance = nums.reduce((acc,v) => acc + (v-mean)**2, 0) / Math.max(nums.length,1);
+  const std = +Math.sqrt(variance).toFixed(1);
+
+  lastResults = { total, catCounts, unclassified, categories, accuracy, duration, throughput, mean, median, std, domain, processedLog };
+
+  // Show results
+  document.getElementById('placeholder').style.display = 'none';
+  const rc = document.getElementById('resultsContent');
+  rc.style.display = 'flex';
+
+  // Progress
+  const progBar = document.getElementById('progBar');
+  const progPct = document.getElementById('progPct');
+  progBar.style.width = '0%'; progPct.textContent = '0%';
+  await animateProgress(progBar, progPct, 0, 100, 1400 / speed);
+
+  // Stats cards
+  const sr = document.getElementById('statsRow');
+  sr.innerHTML = `
+    <div class="stat-card"><div class="stat-label">TOTAL CASES</div><div class="stat-value">${total}</div></div>
+    <div class="stat-card"><div class="stat-label">CLASSIFIED</div><div class="stat-value">${classified}</div></div>
+    <div class="stat-card"><div class="stat-label">THROUGHPUT</div><div class="stat-value">${throughput}<span class="stat-unit">ops/s</span></div></div>
+    <div class="stat-card"><div class="stat-label">ACCURACY</div><div class="stat-value">${accuracy}<span class="stat-unit">%</span></div></div>
+  `;
+
+  // Summary table
+  document.getElementById('summaryDomain').textContent = `Domain: ${domain} · Project Type: ${selectedPT}`;
+  const st = document.getElementById('summaryTable');
+  let rows = categories.map(c => `<tr><td>${c.name}</td><td>${catCounts[c.id]}</td></tr>`).join('');
+  rows += `<tr><td>Unclassified</td><td>${unclassified}</td></tr>`;
+  rows += `<tr><td>Mean</td><td>${mean}</td></tr>`;
+  rows += `<tr><td>Median</td><td>${median}</td></tr>`;
+  rows += `<tr><td>Std Dev</td><td>${std}</td></tr>`;
+  rows += `<tr><td>Duration</td><td>${duration}s</td></tr>`;
+  st.innerHTML = rows;
+
+  // Breakdown bars
+  const bb = document.getElementById('breakdownBars');
+  bb.innerHTML = '';
+  const maxCount = Math.max(...categories.map(c => catCounts[c.id]), unclassified, 1);
+  categories.forEach(cat => {
+    const count = catCounts[cat.id];
+    const pct = total > 0 ? ((count/total)*100).toFixed(1) : 0;
+    const barWidth = (count / maxCount * 100).toFixed(1);
+    bb.innerHTML += `
+      <div class="breakdown-bar-row">
+        <div class="breakdown-label" style="color:${cat.color}">${cat.name}</div>
+        <div class="breakdown-track">
+          <div class="breakdown-fill" style="width:${barWidth}%;background:${cat.color};box-shadow:0 0 8px ${cat.color}66"></div>
+        </div>
+        <div class="breakdown-count">${count}</div>
+        <div class="breakdown-pct">${pct}%</div>
+      </div>
+    `;
+  });
+  if (unclassified > 0) {
+    const pct = ((unclassified/total)*100).toFixed(1);
+    const barWidth = (unclassified/maxCount*100).toFixed(1);
+    bb.innerHTML += `
+      <div class="breakdown-bar-row">
+        <div class="breakdown-label" style="color:#90b8e0">Unclassified</div>
+        <div class="breakdown-track">
+          <div class="breakdown-fill" style="width:${barWidth}%;background:#90b8e0"></div>
+        </div>
+        <div class="breakdown-count">${unclassified}</div>
+        <div class="breakdown-pct">${pct}%</div>
+      </div>
+    `;
+  }
+
+  // Case log
+  const logEl = document.getElementById('caseLog');
+  document.getElementById('logCount').textContent = `${processedLog.length} records processed`;
+  logEl.innerHTML = processedLog.map(({ case: c, cat }) => {
+    const badge = cat
+      ? `<span class="case-cat-badge log-cat" style="background:${cat.color}22;color:${cat.color};border:1px solid ${cat.color}44">${cat.name}</span>`
+      : `<span class="case-cat-badge log-cat" style="background:rgba(255,255,255,.05);color:#90b8e0">Unclassified</span>`;
+    return `<div class="log-item">
+      <span class="log-id">${c.name}</span>
+      <span class="log-desc">${c.desc || '—'}</span>
+      ${badge}
+    </div>`;
+  }).join('');
+
+  // Draw chart
+  drawChart(currentChartType);
+
+  btn.disabled = false;
+  btn.textContent = '▶ RUN SIMULATION';
+}
+
+function animateProgress(bar, label, from, to, duration) {
+  return new Promise(resolve => {
+    const start = performance.now();
+    function step(now) {
+      const t = Math.min((now - start) / duration, 1);
+      const val = Math.round(from + (to - from) * t);
+      bar.style.width = val + '%';
+      label.textContent = val + '%';
+      if (t < 1) requestAnimationFrame(step);
+      else resolve();
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+// ─────────────────────────────────────────
+//  CHARTS
+// ─────────────────────────────────────────
+function drawChart(type) {
+  if (!lastResults) return;
+  const ctx = document.getElementById('mainChart').getContext('2d');
+  if (mainChart) { mainChart.destroy(); mainChart = null; }
+
+  const { catCounts, categories: cats, unclassified, processedLog, total } = lastResults;
+
+  const labels = [...cats.map(c => c.name)];
+  const data = [...cats.map(c => catCounts[c.id])];
+  const colors = [...cats.map(c => c.color + 'cc')];
+  if (unclassified > 0) { labels.push('Unclassified'); data.push(unclassified); colors.push('rgba(144,184,224,.6)'); }
+
+  const baseOpts = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { labels: { color: '#90b8e0', font: { family: 'Exo 2', size: 12 } } },
+      tooltip: { backgroundColor: 'rgba(7,18,85,.95)', borderColor: 'rgba(0,229,255,.3)', borderWidth: 1, titleColor: '#00e5ff', bodyColor: '#e8f4ff' }
+    }
+  };
+
+  if (type === 'bar') {
+    mainChart = new Chart(ctx, {
+      type: 'bar',
+      data: { labels, datasets: [{ label: 'Cases', data, backgroundColor: colors, borderColor: colors.map(c => c.replace('cc','ff')), borderWidth: 1, borderRadius: 6 }] },
+      options: { ...baseOpts, scales: { x: { ticks: { color: '#90b8e0' }, grid: { color: 'rgba(0,229,255,.06)' } }, y: { ticks: { color: '#90b8e0' }, grid: { color: 'rgba(0,229,255,.06)' } } } }
+    });
+  } else if (type === 'line') {
+    // Build cumulative line per category over record index
+    const step = Math.max(1, Math.floor(processedLog.length / 20));
+    const points = [];
+    for (let i = step; i <= processedLog.length; i += step) points.push(i);
+    if (points[points.length-1] !== processedLog.length) points.push(processedLog.length);
+
+    const datasets = cats.map(cat => {
+      const cumData = points.map(p => {
+        let count = 0;
+        for (let i = 0; i < p; i++) if (processedLog[i].cat && processedLog[i].cat.id === cat.id) count++;
+        return count;
+      });
+      return { label: cat.name, data: cumData, borderColor: cat.color, backgroundColor: cat.color + '22', tension: 0.4, fill: false, pointRadius: 4, borderWidth: 2, pointBackgroundColor: cat.color };
+    });
+
+    mainChart = new Chart(ctx, {
+      type: 'line',
+      data: { labels: points.map(p => `#${p}`), datasets },
+      options: { ...baseOpts, scales: { x: { ticks: { color: '#90b8e0' }, grid: { color: 'rgba(0,229,255,.06)' } }, y: { ticks: { color: '#90b8e0' }, grid: { color: 'rgba(0,229,255,.06)' } } } }
+    });
+  } else if (type === 'doughnut') {
+    mainChart = new Chart(ctx, {
+      type: 'doughnut',
+      data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0, hoverOffset: 8 }] },
+      options: { ...baseOpts, cutout: '58%' }
+    });
+  } else if (type === 'radar') {
+    mainChart = new Chart(ctx, {
+      type: 'radar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Case Distribution',
+          data,
+          backgroundColor: 'rgba(0,229,255,.12)',
+          borderColor: '#00e5ff',
+          pointBackgroundColor: colors,
+          pointRadius: 5,
+          borderWidth: 2,
+        }]
+      },
+      options: {
+        ...baseOpts,
+        scales: { r: { ticks: { color: '#90b8e0', backdropColor: 'transparent' }, grid: { color: 'rgba(0,229,255,.12)' }, pointLabels: { color: '#90b8e0', font: { size: 12 } } } }
+      }
+    });
+  }
+}
+
+function switchChart(btn, type) {
+  document.querySelectorAll('.chart-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentChartType = type;
+  if (lastResults) drawChart(type);
+}
+
+// ─────────────────────────────────────────
+//  DOWNLOAD
+// ─────────────────────────────────────────
+function downloadCSV() {
+  if (!lastResults) return;
+  const { total, catCounts, unclassified, categories: cats, accuracy, mean, median, std, domain, processedLog } = lastResults;
+  const lines = [
+    `FileCore Simulation Export`,
+    `Domain: ${domain}`,
+    `Project Type: ${selectedPT}`,
+    `Total Cases: ${total}`,
+    `Accuracy: ${accuracy}%`,
+    `Mean: ${mean} | Median: ${median} | Std Dev: ${std}`,
+    '',
+    'Category,Count,Percentage',
+    ...cats.map(c => `${c.name},${catCounts[c.id]},${((catCounts[c.id]/total)*100).toFixed(1)}%`),
+    `Unclassified,${unclassified},${((unclassified/total)*100).toFixed(1)}%`,
+    '',
+    'Case ID,Description,Classified As',
+    ...processedLog.map(({ case: c, cat }) => `"${c.name}","${c.desc}","${cat ? cat.name : 'Unclassified'}"`)
+  ];
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `filecore_${domain.replace(/\s/g,'_')}_results.csv`;
+  a.click();
+}
+</script>
+</body>
+</html>
